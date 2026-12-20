@@ -16,23 +16,23 @@ jobs:
         run: |
           DID="did:plc:uwwcsvy2ntnhtrh4zu7kzuva"
           PLC_URL="https://plc.directory{DID}"
-          PDS=$(curl -s "$PLC_URL" | jq -r '.service[0].serviceEndpoint // empty')
-          if [ -z "$PDS" ]; then PDS="https://bsky.social"; fi
+          PDS=$(curl -s "$PLC_URL" | jq -r '.service[0].serviceEndpoint')
+          echo "Servidor PDS detectado: $PDS"
 
           API_URL="${PDS}/xrpc/com.atproto.sync.listBlobs?did=${DID}&limit=1000"
           curl -s "$API_URL" | jq -S '.' > blobs_actual.json
 
-          if [ ! -s blobs_actual.json ]; then
-            echo "Error: respuesta vacía de la API"
+          if grep -q '"error"' blobs_actual.json || [ ! -s blobs_actual.json ]; then
+            cat blobs_actual.json
             exit 1
           fi
 
-          if [ ! -f blobs.json ] || [ ! -s blobs.json ]; then
+          if [ ! -f blobs.json ] || grep -q '"error"' blobs.json || [ ! -s blobs.json ]; then
             cp blobs_actual.json blobs.json
             git config user.name "Monitor Bot"
             git config user.email "bot@https://github.com"
             git add blobs.json
-            git commit -m "Estado inicial de blobs"
+            git commit -m "Estado inicial real de blobs"
             git push
             exit 0
           fi
