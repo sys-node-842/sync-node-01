@@ -15,12 +15,12 @@ jobs:
       - name: Consultar blobs y comprobar cambios
         run: |
           DID="did:plc:uwwcsvy2ntnhtrh4zu7kzuva"
-          HOST="https://bsky.social"
-          ENDPOINT="/xrpc/com.atproto.sync.listBlobs"
-          PDS=$(curl -s "https://plc.directory" | jq -r '.service[0].serviceEndpoint // empty')
-          if [ -n "$PDS" ]; then HOST="$PDS"; fi
+          PLC_URL="https://plc.directory{DID}"
+          PDS=$(curl -s "$PLC_URL" | jq -r '.service[0].serviceEndpoint // empty')
+          if [ -z "$PDS" ]; then PDS="https://bsky.social"; fi
 
-          curl -s "${HOST}${ENDPOINT}?did=${DID}&limit=1000" | jq -S '.' > blobs_actual.json
+          API_URL="${PDS}/xrpc/com.atproto.sync.listBlobs?did=${DID}&limit=1000"
+          curl -s "$API_URL" | jq -S '.' > blobs_actual.json
 
           if [ ! -s blobs_actual.json ]; then
             echo "Error: respuesta vacía de la API"
