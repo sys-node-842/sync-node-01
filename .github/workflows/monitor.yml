@@ -1,0 +1,41 @@
+name: Monitorizar Blobs ATProto
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+jobs:
+  check-blobs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Consultar blobs y comprobar cambios
+        run: |
+          DID="did:plc:uwwcsvy2ntnhtrh4zu7kzuva"
+          curl -s "https://bsky.social" | jq -S '.' > blobs_actual.json
+          
+          if [ ! -f blobs.json ]; then
+            cp blobs_actual.json blobs.json
+            git config user.name "Monitor Bot"
+            git config user.email "bot@https://github.com"
+            git add blobs.json
+            git commit -m "Estado inicial de blobs"
+            git push
+            exit 0
+          fi
+
+          if ! diff -q blobs.json blobs_actual.json > /dev/null; then
+            echo "¡Cambio detectado en los blobs!"
+            cp blobs_actual.json blobs.json
+            git config user.name "Monitor Bot"
+            git config user.email "bot@https://github.com"
+            git add blobs.json
+            git commit -m "Cambio detectado en blobs"
+            git push
+            exit 1
+          else
+            echo "Sin cambios."
+          fi
