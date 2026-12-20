@@ -15,7 +15,7 @@ jobs:
       - name: Consultar blobs y comprobar cambios
         run: |
           DID="did:plc:uwwcsvy2ntnhtrh4zu7kzuva"
-          curl -s "https://bsky.social" | jq -S '.' > blobs_actual.json
+          curl -s "https://bsky.social{DID}" | jq -S '.' > blobs_actual.json
           
           if [ ! -f blobs.json ]; then
             cp blobs_actual.json blobs.json
