@@ -15,9 +15,19 @@ jobs:
       - name: Consultar blobs y comprobar cambios
         run: |
           DID="did:plc:uwwcsvy2ntnhtrh4zu7kzuva"
-          curl -s "https://bsky.social{DID}" | jq -S '.' > blobs_actual.json
-          
-          if [ ! -f blobs.json ]; then
+          HOST="https://bsky.social"
+          ENDPOINT="/xrpc/com.atproto.sync.listBlobs"
+          PDS=$(curl -s "https://plc.directory" | jq -r '.service[0].serviceEndpoint // empty')
+          if [ -n "$PDS" ]; then HOST="$PDS"; fi
+
+          curl -s "${HOST}${ENDPOINT}?did=${DID}&limit=1000" | jq -S '.' > blobs_actual.json
+
+          if [ ! -s blobs_actual.json ]; then
+            echo "Error: respuesta vacía de la API"
+            exit 1
+          fi
+
+          if [ ! -f blobs.json ] || [ ! -s blobs.json ]; then
             cp blobs_actual.json blobs.json
             git config user.name "Monitor Bot"
             git config user.email "bot@https://github.com"
